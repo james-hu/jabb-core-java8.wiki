@@ -1,5 +1,7 @@
+## Overview
 It makes retrying the execution of a `Runnable`, `Callable`, or any lambda expression easier.
 
+## History
 The code was based on [guava-retrying](https://github.com/rholder/guava-retrying) and the following enhancement had been made:
 * It is now Java 8 native in terms of the usage of java.util.function.* and java.time.*, and support of lambda expression.
 * There is now no separation of a builder and a retryer, every use case now can start with `new AttemptStrategy(...)` or `AttemptStrategy.create(...)` (See [[Constructing AttemptStrategy]]).
