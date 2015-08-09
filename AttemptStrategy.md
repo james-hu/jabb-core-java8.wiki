@@ -18,15 +18,14 @@ It makes retrying the execution of a `Runnable`, `Callable`, or any lambda expre
 ```
 
 ```java
-static public boolean createIfNotExist(CloudTableClient tableClient, String tableName, 
-             AttemptStrategy attemptStrategy) throws URISyntaxException, StorageException {
+static public boolean createIfNotExist(CloudTableClient tableClient, 
+      String tableName, AttemptStrategy attemptStrategy) 
+      throws URISyntaxException, StorageException {
   CloudTable table = tableClient.getTableReference(tableName);
   return ExceptionUncheckUtility.getThrowingUnchecked(()->{
     return new AttemptStrategy(attemptStrategy)
       .retryIfException(StorageException.class, 
-          // conflict - so that we need to retry
-          e-> e.getHttpStatusCode() == 409 && 
-              StorageErrorCodeStrings.TABLE_BEING_DELETED.equals(e.getErrorCode()))
+          e-> e.getHttpStatusCode() == 409)
       .call(()-> table.createIfNotExists());
   });
 }
