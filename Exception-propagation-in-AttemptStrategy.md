@@ -19,10 +19,11 @@ If you use these methods, when any `AttemptException` happens, rather than throw
 
 ## xxxThrowingAttempt(...) throws AttemptException
 In the case that there is no check exception thrown from inside the invoked operation, you can also use this method:
-* `public void runThrowingAttempt(Runnable runnable) throws AttemptException`
+* ```java public void runThrowingAttempt(Runnable runnable) throws AttemptException```
 
 ## run(...) and call(...)
 Besides those methods, there is also a `run(...)` method which is a synonym of `runThrowingSuppressed(...)`, and a `call(...)` method which is a synonym of `callThrowingSuppressed(...)` if there is no retry condition defined on the returned value or a synonym of `callThrowingAll(...)` if there is at least one retry condition defined on the returned value.
 
-
+## To convert all to unchecked
+If you don't like to see checked exceptions, you can try to use ```ExceptionUncheckUtility``` to achieve that.
 
