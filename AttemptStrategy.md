@@ -34,6 +34,7 @@ static public boolean createIfNotExist(CloudTableClient tableClient,
 * [[Constructing AttemptStrategy]]
 * [[Strategies in AttemptStrategy]]
 * [[Exception propagation|Exception propagation in AttemptStrategy]]
+* [[Attempt and AttemptListener]]
 
 ## History
 The code was based on [guava-retrying](https://github.com/rholder/guava-retrying) and the following enhancement had been made:
