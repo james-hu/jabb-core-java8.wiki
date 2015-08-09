@@ -7,19 +7,25 @@ Besides exceptions (checked and/or unchecked) that can be thrown from inside the
 
 ## xxxThrowingAll(...) throws AttemptException, Exception
 Sometimes you want to have all kinds of exceptions handled separately, in that case, you can use any of these methods to invoke the `Runnable`, `Callable`, or lambda expression:
-* `public void runThrowingAll(RunnableThrowsExceptions runnable) throws AttemptException, Exception`
-* `public <R> R callThrowingAll(Callable<R> callable) throws AttemptException, Exception`
+```java
+public void runThrowingAll(RunnableThrowsExceptions runnable) throws AttemptException, Exception
+public <R> R callThrowingAll(Callable<R> callable) throws AttemptException, Exception
+```
 
 ## xxxThrowingSuppressed(...) throws Exception
 Sometimes you want to have `AttemptException` exceptions embedded/suppressed inside the original exceptions thrown from the invoked operations, in that case, you can use any of these methods:
-* `public void runThrowingSuppressed(RunnableThrowsExceptions runnable) throws Exception`
-* `public <R> R callThrowingSuppressed(Callable<R> callable) throws Exception`
+```java
+public void runThrowingSuppressed(RunnableThrowsExceptions runnable) throws Exception
+public <R> R callThrowingSuppressed(Callable<R> callable) throws Exception
+```
 
 If you use these methods, when any `AttemptException` happens, rather than throwing itself, it will be added as a suppressed exception of the exception happened during last attempt. And the exception happened during last attempt will be thrown.
 
 ## xxxThrowingAttempt(...) throws AttemptException
 In the case that there is no check exception thrown from inside the invoked operation, you can also use this method:
-* ```java public void runThrowingAttempt(Runnable runnable) throws AttemptException```
+```java
+public void runThrowingAttempt(Runnable runnable) throws AttemptException
+```
 
 ## run(...) and call(...)
 Besides those methods, there is also a `run(...)` method which is a synonym of `runThrowingSuppressed(...)`, and a `call(...)` method which is a synonym of `callThrowingSuppressed(...)` if there is no retry condition defined on the returned value or a synonym of `callThrowingAll(...)` if there is at least one retry condition defined on the returned value.
