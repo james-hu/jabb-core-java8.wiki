@@ -9,7 +9,7 @@ The interface is defined in [BackoffStrategy.java](https://github.com/james-hu/j
 There can be only one backoff strategy defined for an instance of AttemptStrategy. `withBackoffStrategy(...)` method can be called only once to set the backoff strategy. `overrideBackoffStrategy(...)` method can be called any number of times.
 
 ## WaitStrategy
-The interface is defined in [WaitStrategy.java](https://github.com/james-hu/jabb-core/blob/master/src/main/java/net/sf/jabb/util/parallel/WaitStrategy.java), and `WaitStrategies` provides several ready to use implementations.
+The interface is defined in [WaitStrategy.java](https://github.com/james-hu/jabb-core/blob/master/src/main/java/net/sf/jabb/util/parallel/WaitStrategy.java). `WaitStrategies` provides three ready to use implementations, they use `sleep(...)` methods of `Thread`, `Strand`, and `Fiber` respectively.
 
 There can be only one wait strategy defined for an instance of AttemptStrategy. `withWaitStrategy(...)` method can be called only once to set the wait strategy. `overrideWaitStrategy(...)` method can be called any number of times.
 
