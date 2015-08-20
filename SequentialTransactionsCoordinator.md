@@ -30,62 +30,61 @@ If information about the last transaction is returned, the processor can use the
 Below is an example showing how to start transactions:
 
 ```java
-	while(state.get() == STATE_RUNNING){
-		long startTime = System.currentTimeMillis();
-		int attempts = 0;
-		SequentialTransaction transaction = null;
-		try{
-			do{
-				attempts++;
-				try {
-					transaction = txCoordinator.startTransaction(seriesId, processorId, 
-							processorOptions.getInitialTransactionTimeoutDuration(), 
-							processorOptions.getMaxInProgressTransactions(), processorOptions.getMaxRetringTransactions());
-				} catch (Exception e) {
-					logger.warn("[{}] startTransaction(...) failed", seriesId, e);
-					await();
-				}
-			}while(transaction == null);
-			
-			// got a skeleton, with matching seriesId
-			while (transaction != null && !transaction.hasStarted()){
-				String previousTransactionId = transaction.getTransactionId();
-				String previousEndPosition = transaction.getStartPosition();
-				transaction.setTransactionId(null);
-				String startPosition = null;
-				if (previousEndPosition == null){
-					startPosition = START_POSITION;
-				}else{
-					startPosition = supplier.nextStartPosition(previousEndPosition);
-				}
-				if (!supplier.isInRange(startPosition, END_POSITION)){
-					transaction = null;
-					break;
-				}
-				transaction.setStartPosition(startPosition.toString());
-				transaction.setEndPositionNull();	// for an open range transaction
-				transaction.setTimeout(processorOptions.getInitialTransactionTimeoutDuration());
-				attempts++;
-				transaction = txCoordinator.startTransaction(seriesId, previousTransactionId, previousEndPosition, transaction, 
-						processorOptions.getMaxInProgressTransactions(), processorOptions.getMaxRetringTransactions());
-			}
-		}catch(TransactionStorageInfrastructureException e){
-			logger.debug("[{}] In transaction storage infrastructure error happened", seriesId, e);
-		}catch(Exception e){
-			logger.error("[{}] Error happened", seriesId, e);
-		}
-		
-		if (transaction != null && transaction.hasStarted()){
-			logger.debug("Got a {} transaction {} [{}-{}] after {} attempts: {}", 
-					(transaction.getAttempts() == 1 ? "new" : "failed"),
-					transaction.getTransactionId(),
-					transaction.getStartPosition(), transaction.getEndPosition(),
-					attempts,
-					DurationFormatter.formatSince(startTime));
-			doTransaction(supplier, transaction);
-		}else{
-			await();
-		}
-	}  // state.get() == STATE_RUNNING
-
+while(state.get() == STATE_RUNNING){
+  long startTime = System.currentTimeMillis();
+  int attempts = 0;
+  SequentialTransaction transaction = null;
+  try{
+    do{
+      attempts++;
+      try {
+        transaction = txCoordinator.startTransaction(seriesId, processorId, 
+            processorOptions.getInitialTransactionTimeoutDuration(), 
+            processorOptions.getMaxInProgressTransactions(), processorOptions.getMaxRetringTransactions());
+      } catch (Exception e) {
+        logger.warn("[{}] startTransaction(...) failed", seriesId, e);
+        await();
+      }
+    }while(transaction == null);
+    
+    // got a skeleton, with matching seriesId
+    while (transaction != null && !transaction.hasStarted()){
+      String previousTransactionId = transaction.getTransactionId();
+      String previousEndPosition = transaction.getStartPosition();
+      transaction.setTransactionId(null);
+      String startPosition = null;
+      if (previousEndPosition == null){
+        startPosition = START_POSITION;
+      }else{
+        startPosition = supplier.nextStartPosition(previousEndPosition);
+      }
+      if (!supplier.isInRange(startPosition, END_POSITION)){
+        transaction = null;
+        break;
+      }
+      transaction.setStartPosition(startPosition.toString());
+      transaction.setEndPositionNull();  // for an open range transaction
+      transaction.setTimeout(processorOptions.getInitialTransactionTimeoutDuration());
+      attempts++;
+      transaction = txCoordinator.startTransaction(seriesId, previousTransactionId, previousEndPosition, transaction, 
+          processorOptions.getMaxInProgressTransactions(), processorOptions.getMaxRetringTransactions());
+    }
+  }catch(TransactionStorageInfrastructureException e){
+    logger.debug("[{}] In transaction storage infrastructure error happened", seriesId, e);
+  }catch(Exception e){
+    logger.error("[{}] Error happened", seriesId, e);
+  }
+  
+  if (transaction != null && transaction.hasStarted()){
+    logger.debug("Got a {} transaction {} [{}-{}] after {} attempts: {}", 
+        (transaction.getAttempts() == 1 ? "new" : "failed"),
+        transaction.getTransactionId(),
+        transaction.getStartPosition(), transaction.getEndPosition(),
+        attempts,
+        DurationFormatter.formatSince(startTime));
+    doTransaction(supplier, transaction);
+  }else{
+    await();
+  }
+}  // state.get() == STATE_RUNNING
 ```
