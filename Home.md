@@ -2,8 +2,8 @@ Welcome to the jabb-core-java8 wiki!
 
 * [[AttemptStrategy]]
 * [[SequentialTransactionsCoordinator]]
-** [[AzureSequentialTransactionsCoordinator]]
+  * [[AzureSequentialTransactionsCoordinator]]
 * [[StreamDataSupplier]]
-** [[EventHubQpidStreamDataSupplier]]
+  * [[EventHubQpidStreamDataSupplier]]
 * [[TransactionalStreamDataBatchProcessing]]
 * [[Holdable and HoldablePool]]
