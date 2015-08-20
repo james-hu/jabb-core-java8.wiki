@@ -18,6 +18,8 @@ Once created, the start and end position of a transaction cannot change. There i
 
 New transactions are always created after the last one. When the last transaction has an open end position, no new transaction can be created because there is no way to determine the start position of the new transaction.
 
+Transactions are independent from each other. Since multiple threads/nodes can work on different transactions at the same time, this mechanism is better than traditional "check point" mechanism which keeps track of only one check point per data stream.
+
 ## SequentialTransactionsCoordinator
 The `SequentialTransactionsCoordinator` interface is an abstraction of the mechanism described above. Currently there are two implementations:
 * `InMemSequentialTransactionsCoordinator` - A single VM implementation that keeps everything in memory. It is good for testing/PoC
