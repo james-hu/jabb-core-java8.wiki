@@ -90,3 +90,5 @@ while(state.get() == STATE_RUNNING){
   }
 }  // state.get() == STATE_RUNNING
 ```
+
+Transaction time out can be renewed after the transaction started. This is useful in the case that the time required for finishing a transaction cannot be accurately estimated before actually doing the processing.
