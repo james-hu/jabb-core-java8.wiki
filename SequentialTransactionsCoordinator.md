@@ -12,9 +12,80 @@ The diagram below shows the basic concepts:
 
 ![Sequential Transactions](https://raw.githubusercontent.com/wiki/james-hu/jabb-core-java8/img/seqtx_concepts.png)
 
-Data items in the stream are allocated to 6 batches/transactions, they are numbered from #132 to #137. They are called **SequentialTransaction**s because they form a sequence without any gap in it and their order never change. Transactions don't need to cover the same number of data items. For example #136 has more data items than others. 
+Data items in the stream are allocated to 6 batches/transactions, they are numbered from #132 to #137. They are called `SequentialTransaction`s because they form a sequence without any gap in it and their order never change. Transactions don't need to cover the same number of data items. For example #136 has more data items than others. 
 
 Once created, the start and end position of a transaction cannot change. There is an exception, for the last transaction, it can be created with an open end position. The end position of the last transaction can be changed from open to a specific position, however once it has been done the end position cannot be changed back to open again. 
 
 New transactions are always created after the last one. When the last transaction has an open end position, no new transaction can be created because there is no way to determine the start position of the new transaction.
 
+## SequentialTransactionsCoordinator
+The `SequentialTransactionsCoordinator` interface is an abstraction of the mechanism described above. Currently there are two implementations:
+* `InMemSequentialTransactionsCoordinator` - A single VM implementation that keeps everything in memory. It is good for testing/PoC
+* [[AzureSequentialTransactionsCoordinator]] - An implementation using Microsoft Azure Table Storage for storage and concurrency control. It is good for production usage.
+
+The most important methods in `SequentialTransactionsCoordinator` are the `startTransaction(...)` methods. A processor can call it to try to get a failed transaction for retrying or information about the last transaction for starting a new one. If there is any, a previously failed transaction will be re-started and returned. If there is no failed transaction available but it is possible to start a new transaction, information about the last transaction will be returned. Otherwise, `null` will be returned.
+
+If information about the last transaction is returned, the processor can use the end position of the last transaction to determine the start position of a new transaction, then call `startTransaction(...)` method again with relevant information to request the creation and starting of the new transaction. And then the `startTransaction(...)` method may still return a previously failed and restarted transaction if there is any available, or return the newly created and started transaction, or null if another processor had won the competition to create the new transaction.
+
+Below is an example showing how to start transactions:
+
+```java
+	while(state.get() == STATE_RUNNING){
+		long startTime = System.currentTimeMillis();
+		int attempts = 0;
+		SequentialTransaction transaction = null;
+		try{
+			do{
+				attempts++;
+				try {
+					transaction = txCoordinator.startTransaction(seriesId, processorId, 
+							processorOptions.getInitialTransactionTimeoutDuration(), 
+							processorOptions.getMaxInProgressTransactions(), processorOptions.getMaxRetringTransactions());
+				} catch (Exception e) {
+					logger.warn("[{}] startTransaction(...) failed", seriesId, e);
+					await();
+				}
+			}while(transaction == null);
+			
+			// got a skeleton, with matching seriesId
+			while (transaction != null && !transaction.hasStarted()){
+				String previousTransactionId = transaction.getTransactionId();
+				String previousEndPosition = transaction.getStartPosition();
+				transaction.setTransactionId(null);
+				String startPosition = null;
+				if (previousEndPosition == null){
+					startPosition = START_POSITION;
+				}else{
+					startPosition = supplier.nextStartPosition(previousEndPosition);
+				}
+				if (!supplier.isInRange(startPosition, END_POSITION)){
+					transaction = null;
+					break;
+				}
+				transaction.setStartPosition(startPosition.toString());
+				transaction.setEndPositionNull();	// for an open range transaction
+				transaction.setTimeout(processorOptions.getInitialTransactionTimeoutDuration());
+				attempts++;
+				transaction = txCoordinator.startTransaction(seriesId, previousTransactionId, previousEndPosition, transaction, 
+						processorOptions.getMaxInProgressTransactions(), processorOptions.getMaxRetringTransactions());
+			}
+		}catch(TransactionStorageInfrastructureException e){
+			logger.debug("[{}] In transaction storage infrastructure error happened", seriesId, e);
+		}catch(Exception e){
+			logger.error("[{}] Error happened", seriesId, e);
+		}
+		
+		if (transaction != null && transaction.hasStarted()){
+			logger.debug("Got a {} transaction {} [{}-{}] after {} attempts: {}", 
+					(transaction.getAttempts() == 1 ? "new" : "failed"),
+					transaction.getTransactionId(),
+					transaction.getStartPosition(), transaction.getEndPosition(),
+					attempts,
+					DurationFormatter.formatSince(startTime));
+			doTransaction(supplier, transaction);
+		}else{
+			await();
+		}
+	}  // state.get() == STATE_RUNNING
+
+```
