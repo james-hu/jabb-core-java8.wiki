@@ -1,0 +1,1 @@
+`EventHubQpidStreamDataSupplier` is an implementation of [[StreamDataSupplier]] using Qpid/JMS/AMQP stack for accessing Azure Event Hub.
