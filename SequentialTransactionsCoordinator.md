@@ -49,7 +49,7 @@ while(state.get() == STATE_RUNNING){
       }
     }while(transaction == null);
     
-    // got a skeleton, with matching seriesId
+    // got information about the last transaction, try to start a new one after that
     while (transaction != null && !transaction.hasStarted()){
       String previousTransactionId = transaction.getTransactionId();
       String previousEndPosition = transaction.getStartPosition();
@@ -84,9 +84,9 @@ while(state.get() == STATE_RUNNING){
         transaction.getStartPosition(), transaction.getEndPosition(),
         attempts,
         DurationFormatter.formatSince(startTime));
-    doTransaction(supplier, transaction);
+    doTransaction(supplier, transaction);  // in this method, finish or abort the transaction
   }else{
-    await();
+    await();  // no work to do, rest for a while
   }
 }  // state.get() == STATE_RUNNING
 ```
