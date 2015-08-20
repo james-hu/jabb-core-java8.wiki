@@ -25,6 +25,8 @@ The `SequentialTransactionsCoordinator` interface is an abstraction of the mecha
 * `InMemSequentialTransactionsCoordinator` - A single VM implementation that keeps everything in memory. It is good for testing/PoC
 * [[AzureSequentialTransactionsCoordinator]] - An implementation using Microsoft Azure Table Storage for storage and concurrency control. It is good for production usage.
 
+### Starting transactions
+
 The most important methods in `SequentialTransactionsCoordinator` are the `startTransaction(...)` methods. A processor can call it to try to get a failed transaction for retrying or information about the last transaction for starting a new one. If there is any, a previously failed transaction will be re-started and returned. If there is no failed transaction available but it is possible to start a new transaction, information about the last transaction will be returned. Otherwise, `null` will be returned.
 
 If information about the last transaction is returned, the processor can use the end position of the last transaction to determine the start position of a new transaction, then call `startTransaction(...)` method again with relevant information to request the creation and starting of the new transaction. And then the `startTransaction(...)` method may still return a previously failed and restarted transaction if there is any available, or return the newly created and started transaction, or null if another processor had won the competition to create the new transaction.
@@ -90,5 +92,14 @@ while(state.get() == STATE_RUNNING){
   }
 }  // state.get() == STATE_RUNNING
 ```
+### Performing transactions
 
-Transaction time out can be renewed after the transaction started. This is useful in the case that the time required for finishing a transaction cannot be accurately estimated before actually doing the processing.
+Once you got a transaction from `startTransaction(...)` method and `transaction != null && transaction.hasStarted()`, congratulations, you are now the owner of this transaction!
+
+What you need to keep in mind is that every transaction has a time out. The initial time out value is passed in as an argument to the `startTransaction(...)` method. Transaction time out can be renewed after the transaction started. This is useful in the case that the time required for finishing a transaction cannot be accurately estimated before actually doing the processing. So if you are running out of time, remember to call the `renewTransactionTimeout(...)` method.
+
+When the work is done, you can call `finishTransaction(...)` method to finish the transaction. Or, if anything unexpected happened, you can all `abortTransaction(...)` to abort the transaction. The aborted transaction will be picked up for retry next time.
+
+You can update the transaction `detail` field with `updateTransaction(...)` methods if you like. The `detail` field is owned by the application, so you can do what ever you want to that field. 
+
+Transaction also has a `getAttempts()` method for you to know whether you are working on a first-hand transaction or a n-hand one.
