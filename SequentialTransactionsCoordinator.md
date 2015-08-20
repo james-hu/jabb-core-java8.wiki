@@ -47,10 +47,10 @@ while(state.get() == STATE_RUNNING){
         logger.warn("[{}] startTransaction(...) failed", seriesId, e);
         await();
       }
-    }while(transaction == null);
+    }while(transaction == null && state.get() == STATE_RUNNING);
     
     // got information about the last transaction, try to start a new one after that
-    while (transaction != null && !transaction.hasStarted()){
+    while (transaction != null && !transaction.hasStarted() && state.get() == STATE_RUNNING){
       String previousTransactionId = transaction.getTransactionId();
       String previousEndPosition = transaction.getStartPosition();
       transaction.setTransactionId(null);
@@ -77,7 +77,7 @@ while(state.get() == STATE_RUNNING){
     logger.error("[{}] Error happened", seriesId, e);
   }
   
-  if (transaction != null && transaction.hasStarted()){
+  if (transaction != null && transaction.hasStarted() && state.get() == STATE_RUNNING){
     logger.debug("Got a {} transaction {} [{}-{}] after {} attempts: {}", 
         (transaction.getAttempts() == 1 ? "new" : "failed"),
         transaction.getTransactionId(),
