@@ -24,3 +24,30 @@ The artifact is available from [Maven Central](http://search.maven.org/#search|g
 </dependency>
 ```
 
+## Usage - simple batch processing
+
+### Step 1: Create `StreamDataSupplier`s
+
+[[StreamDataSupplier]] is an abstraction of data stream - in this case the Event Hub. Each partition of Event Hub is a `StreamDataSupplier`.
+
+Creating `StreamDataSupplier`s for an Event Hub is simple, below is an example:
+
+```java
+List<StreamDataSupplierWithId<String>> suppliersWithId = AzureEventHubUtility.createStreamDataSuppliers(
+		"your_name_space.servicebus.windows.net",
+		"ReceiveRule",
+		"the_key",
+		"event_hub_name",
+		AzureEventHubUtility.DEFAULT_CONSUMER_GROUP,
+		message -> {
+			try {
+				BytesMessage msg = (BytesMessage) message;
+				byte[] bytes = new byte[(int)msg.getBodyLength()];
+				msg.readBytes(bytes, (int)msg.getBodyLength());
+				return new String(bytes, StandardCharsets.UTF_8);
+			} catch (Exception e) {
+				e.printStackTrace();
+				return "<ERROR>";
+			}
+		});
+```
