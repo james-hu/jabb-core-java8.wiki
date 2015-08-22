@@ -5,5 +5,5 @@ Welcome to the jabb-core-java8 wiki!
   * [[AzureSequentialTransactionsCoordinator]]
 * [[StreamDataSupplier]]
   * [[EventHubQpidStreamDataSupplier]]
-* [[TransactionalStreamDataBatchProcessing]]
+* [[TransactionalStreamDataBatchProcessing]] - It is equivalent to EventProcessorHost 
 * [[Holdable and HoldablePool]]
