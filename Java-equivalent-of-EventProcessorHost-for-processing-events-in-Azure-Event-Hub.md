@@ -54,6 +54,8 @@ List<StreamDataSupplierWithId<String>> suppliersWithId =
 ```
 The lambda block serves as a converter - to convert the event received as a JMSMessage object to any type you like - in this case it is a string.
 
+The "id"s in `StreamDataSupplierWithId` objects created are the name of the partition, which normally are just "0", "1", "2", etc.
+
 ### Step 1: Start the `StreamDataSupplier`s and Specify ranges
 
 Before processing, we need to specify the ranges of data that needs to be processed. The definition of a range can be the forms like:
@@ -79,9 +81,15 @@ List<StreamDataSupplierWithIdAndRange<String>> suppliersWithIdAndRange = supplie
 				return null;
 			}
 		})
+		.filter(s -> s != null)
 		.collect(Collectors.toList());
 ```
 
 In this example, each of the suppliers are started first. You can only talk to the underlying Event Hub after the supplier has been started. 
 
 `s.withRange(Instant.now().minus(Duration.ofMinutes(30)), null, Duration.ofSeconds(30))` creates a `StreamDataSupplierWithIdAndRange` object that has a range starting from the first offset enqueued after 30 minutes ago, and without an end. `Duration.ofSeconds(30)` is the time to wait for the Event Hub to respond to the query of the offset by enqueued time. The usage of `AtteamptStrategy` ensures that if there is any error, the query will be retried for at most 2 times.
+
+The `withRange(...)` method of `StreamDataSupplierWithId` returns null in the case that there is no event within the range. That's why `.filter(s -> s != null)` is used.
+
+If you can get start and end offsets from somewhere else, you can just use `withRange(String fromPosition, String toPosition)` directly.
+
