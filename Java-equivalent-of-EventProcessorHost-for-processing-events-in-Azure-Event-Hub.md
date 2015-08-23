@@ -131,8 +131,8 @@ suppliersWithIdAndRange);
 ```java
 ExecutorService threadPool = Executors.newCachedThreadPool();
 for (int i = 0; i < NUM_PROCESSORS; i ++){
-	Runnable runnable = processing.createRunnalbe(String.valueOf(i));
-	threadPool.execute(runnable);
+	Runnable processor = processing.createProcessor(String.valueOf(i));
+	threadPool.execute(processor);
 }
 processing.startAll();
 ```
