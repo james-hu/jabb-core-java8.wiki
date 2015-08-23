@@ -95,6 +95,8 @@ If you can get start and end offsets from somewhere else, you can just use `with
 
 ### Step 3: Create the `TransactionalStreamDataBatchProcessing` object
 
+First we need to define the options:
+
 ```java
 Options options = new Options()
 	.withInitialTransactionTimeoutDuration(Duration.ofMinutes(1))
@@ -103,6 +105,12 @@ Options options = new Options()
 	.withTransactionAcquisitionDelay(Duration.ofSeconds(30))
 	.withWaitStrategy(WaitStrategies.threadSleepStrategy());
 ```
+* initialTransactionTimeoutDuration - the initial timeout duration for the transactions. It should be long enough to allow data items for a batch to be fetched, Otherwise the processors may not have a chance to renew the transaction timeout before the transaction times out.
+* maxInProgressTransactions - maximum number of transactions allowed to be in progress at the same time
+* maxRetringTransactions - among in progress transactions, the maximum number of retrying transactions allowed at the same time
+* transactionAcquisitionDelay - time to wait before next try to get a batch of data items for processing when previously there was no data available for processing
+* waitStrategy - the {@link WaitStrategy} specifying how to wait for a specific time duration
+
 
 ```java
 TransactionalStreamDataBatchProcessing<String> processing = 
@@ -111,17 +119,7 @@ TransactionalStreamDataBatchProcessing<String> processing =
 		if (data.size() > 0){
 			String first = data.get(0);
 			String last = data.get(data.size() - 1);
-			logger.info("[{} {}] Processing {} items: {} - {}", context.getTransactionSeriesId(), context.getProcessorId(),
-					data.size(), new EventHubAnnotations(first), new EventHubAnnotations(last));
-			try {
-				long sleepTime = 100*data.size();
-				if (sleepTime > 2*1000L){
-					sleepTime = 2*1000L;
-				}
-				Thread.sleep(sleepTime);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
+			doYourProcessing(data);
 		}
 		return true;
 }, 3000, Duration.ofSeconds(60), Duration.ofSeconds(5),
