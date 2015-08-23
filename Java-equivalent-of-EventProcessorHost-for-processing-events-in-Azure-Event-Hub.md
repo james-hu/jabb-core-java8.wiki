@@ -28,12 +28,13 @@ The artifact is available from [Maven Central](http://search.maven.org/#search|g
 
 ### Step 1: Create `StreamDataSupplier`s
 
-[[StreamDataSupplier]] is an abstraction of data stream - in this case the Event Hub. Each partition of Event Hub is a `StreamDataSupplier`.
+[[StreamDataSupplier]] is an abstraction of data stream - in this case the Event Hub. Each partition of Event Hub is a `StreamDataSupplier`. So for processing all the data in an Event Hub, you need to have multiple `StreamDataSupplier`s.
 
 Creating `StreamDataSupplier`s for an Event Hub is simple, below is an example:
 
 ```java
-List<StreamDataSupplierWithId<String>> suppliersWithId = AzureEventHubUtility.createStreamDataSuppliers(
+List<StreamDataSupplierWithId<String>> suppliersWithId = 
+	AzureEventHubUtility.createStreamDataSuppliers(
 		"your_name_space.servicebus.windows.net",
 		"ReceiveRule",
 		"the_key",
@@ -51,3 +52,36 @@ List<StreamDataSupplierWithId<String>> suppliersWithId = AzureEventHubUtility.cr
 			}
 		});
 ```
+The lambda block serves as a converter - to convert the event received as a JMSMessage object to any type you like - in this case it is a string.
+
+### Step 1: Start the `StreamDataSupplier`s and Specify ranges
+
+Before processing, we need to specify the ranges of data that needs to be processed. The definition of a range can be the forms like:
+* (null, null) - which means from the past to the future
+* (23423432345, null) - which means from a specified offset (exclusive) to the future
+* (null, 92837498787) - which means from the past to the specified offset (inclusive)
+* (132343445, 345345345) - which means from a specified offset (exclusive) to another specified offset (inclusive)
+
+Below is an example:
+
+```java
+List<StreamDataSupplierWithIdAndRange<String>> suppliersWithIdAndRange = suppliersWithId.stream()
+		.map(s->{
+			try {
+				s.getSupplier().start();
+				StreamDataSupplierWithIdAndRange<String> result = AttemptStrategy.create()
+						.withStopStrategy(StopStrategies.stopAfterTotalAttempts(3))
+						.retryIfException()
+						.retryIfResult((StreamDataSupplierWithIdAndRange<String> r) -> r == null || r.getFromPosition() == null)
+						.call(()->s.withRange(Instant.now().minus(Duration.ofMinutes(30)), null, Duration.ofSeconds(30)));
+				return result;
+			} catch (Exception e) {
+				return null;
+			}
+		})
+		.collect(Collectors.toList());
+```
+
+In this example, each of the suppliers are started first. You can only talk to the underlying Event Hub after the supplier has been started. 
+
+`s.withRange(Instant.now().minus(Duration.ofMinutes(30)), null, Duration.ofSeconds(30))` creates a `StreamDataSupplierWithIdAndRange` object that has a range starting from the first offset enqueued after 30 minutes ago, and without an end. `Duration.ofSeconds(30)` is the time to wait for the Event Hub to respond to the query of the offset by enqueued time. The usage of `AtteamptStrategy` ensures that if there is any error, the query will be retried for at most 2 times.
