@@ -93,3 +93,62 @@ The `withRange(...)` method of `StreamDataSupplierWithId` returns null in the ca
 
 If you can get start and end offsets from somewhere else, you can just use `withRange(String fromPosition, String toPosition)` directly.
 
+### Step 3: Create the `TransactionalStreamDataBatchProcessing` object
+
+```java
+Options options = new Options()
+	.withInitialTransactionTimeoutDuration(Duration.ofMinutes(1))
+	.withMaxInProgressTransactions(10)
+	.withMaxRetringTransactions(10)
+	.withTransactionAcquisitionDelay(Duration.ofSeconds(30))
+	.withWaitStrategy(WaitStrategies.threadSleepStrategy());
+```
+
+```java
+TransactionalStreamDataBatchProcessing<String> processing = 
+	new TransactionalStreamDataBatchProcessing<>("TestJob", options, createCoordinator(), 
+	(context, data) -> {
+		if (data.size() > 0){
+			String first = data.get(0);
+			String last = data.get(data.size() - 1);
+			logger.info("[{} {}] Processing {} items: {} - {}", context.getTransactionSeriesId(), context.getProcessorId(),
+					data.size(), new EventHubAnnotations(first), new EventHubAnnotations(last));
+			try {
+				long sleepTime = 100*data.size();
+				if (sleepTime > 2*1000L){
+					sleepTime = 2*1000L;
+				}
+				Thread.sleep(sleepTime);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+		}
+		return true;
+}, 3000, Duration.ofSeconds(60), Duration.ofSeconds(5),
+suppliersWithIdAndRange);
+```
+
+### Step 4: Start the processing
+
+```java
+ExecutorService threadPool = Executors.newCachedThreadPool();
+for (int i = 0; i < NUM_PROCESSORS; i ++){
+	Runnable runnable = processing.createRunnalbe(String.valueOf(i));
+	threadPool.execute(runnable);
+}
+processing.start();
+```
+
+### Step 5: Monitor the processing status
+
+```java
+LinkedHashMap<String, Status> status = processing.getStatus();
+```
+### Step 6: Stop the processing
+
+Just call the `stop()` method and the processing will be stopped soon:
+
+```java
+processing.stop();
+```
+
