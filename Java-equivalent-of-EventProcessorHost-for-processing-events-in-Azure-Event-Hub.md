@@ -54,11 +54,11 @@ List<StreamDataSupplierWithId<String>> suppliersWithId =
 ```
 The lambda block serves as a converter - to convert the event received as a JMSMessage object to any type you like - in this case it is a string.
 
-The "id"s in `StreamDataSupplierWithId` objects created are the name of the partition, which normally are just "0", "1", "2", etc.
+The "id"s in `StreamDataSupplierWithId` objects created are the names of the partition, which normally are just "0", "1", "2", etc.
 
 ### Step 1: Start the `StreamDataSupplier`s and Specify ranges
 
-Before processing, we need to specify the ranges of data that needs to be processed. The definition of a range can be the forms like:
+Before processing, we need to specify the ranges of data that needs to be processed. The definition of a range can be one of these combinations:
 * (null, null) - which means from the past to the future
 * (23423432345, null) - which means from a specified offset (exclusive) to the future
 * (null, 92837498787) - which means from the past to the specified offset (inclusive)
@@ -134,7 +134,7 @@ for (int i = 0; i < NUM_PROCESSORS; i ++){
 	Runnable runnable = processing.createRunnalbe(String.valueOf(i));
 	threadPool.execute(runnable);
 }
-processing.start();
+processing.startAll();
 ```
 
 ### Step 5: Monitor the processing status
@@ -147,6 +147,6 @@ LinkedHashMap<String, Status> status = processing.getStatus();
 Just call the `stop()` method and the processing will be stopped soon:
 
 ```java
-processing.stop();
+processing.stopAll();
 ```
 
