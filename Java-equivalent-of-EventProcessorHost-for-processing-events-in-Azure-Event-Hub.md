@@ -25,7 +25,7 @@ The artifact is available from [Maven Central](http://search.maven.org/#search|g
 <dependency>
 	<groupId>com.microsoft.azure</groupId>
 	<artifactId>azure-storage</artifactId>
-	<version>2.2.0</version>
+	<version>the version number</version>
 </dependency>
 ```
 
