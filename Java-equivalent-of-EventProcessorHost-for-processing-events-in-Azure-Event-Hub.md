@@ -175,3 +175,13 @@ threadPool.shutdown();
 You can also use `stop(...)` and `pause(...)` methods to stop or pause individual processors.
 
 Please note that once a processor is stopped, it will not be able to start again. So use `pause(...)` if there is possibility that the processor may need to be started again in the future.
+
+## Usage - more flexible processing
+
+If you want to have better control over the initialization and fetching of events in the batches, you may want to implement the `FlexibleBatchProcessor` interface and then construct a `TransactionalStreamDataBatchProcessing` with it.
+
+For example, you code in `FlexibleBatchProcessor` can decide whether you want to fetch next event or not, and how long you want to wait for next event fetching to complete. 
+
+
+
+
