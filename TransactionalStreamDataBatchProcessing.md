@@ -1,0 +1,1 @@
+This is a class built on top of [[SequentialTransactionsCoordinator]] and [[StreamDataSupplier]]. The purpose of this class is to create [something equivalent to .Net EventProcessorHost in the Java world]. 
