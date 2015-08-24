@@ -127,6 +127,8 @@ TransactionalStreamDataBatchProcessing.Options options =
 * transactionAcquisitionDelay - time to wait before next try to get a batch of data items for processing when previously there was no data available for processing
 * waitStrategy - the [WaitStrategy](Strategies-in-AttemptStrategy#waitstrategy) specifying how to wait for a specific time duration
 
+If your application logic requires that at any time there can be only one batch in progress, you can set both `maxInProgressTransactions` and `maxRetringTransactions` to 1.
+
 Then we just pass everything to the constructor of [[TransactionalStreamDataBatchProcessing]].
 
 ```java
