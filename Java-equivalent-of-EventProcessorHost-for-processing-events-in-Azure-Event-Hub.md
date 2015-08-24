@@ -22,6 +22,11 @@ The artifact is available from [Maven Central](http://search.maven.org/#search|g
 	<artifactId>qpid-jms-client</artifactId>
 	<version>the version number</version>
 </dependency>
+<dependency>
+	<groupId>com.microsoft.azure</groupId>
+	<artifactId>azure-storage</artifactId>
+	<version>2.2.0</version>
+</dependency>
 ```
 
 ## Usage - simple batch processing
@@ -93,7 +98,17 @@ The `withRange(...)` method of `StreamDataSupplierWithId` returns null in the ca
 
 If you can get start and end offsets from somewhere else, you can just use `withRange(String fromPosition, String toPosition)` directly.
 
-### Step 3: Create the `TransactionalStreamDataBatchProcessing` object
+### Step 3: Create a `SequentialTransactionsCoordinator`
+
+We need something to coordinate all the transactions initiated from processor threads running in distributed computing nodes. `AzureSequentialTransactionsCoordinator` is perfect for this purpose if you are consuming events from Event Hub.
+
+```java
+String connectionString = "your connection string";
+CloudStorageAccount storageAccount = CloudStorageAccount.parse(connectionString);
+SequentialTransactionsCoordinator txCoordinator = new AzureSequentialTransactionsCoordinator(storageAccount, "your desired table name");
+```
+
+### Step 4: Create a `TransactionalStreamDataBatchProcessing` 
 
 First we need to define the options:
 
@@ -112,16 +127,22 @@ TransactionalStreamDataBatchProcessing.Options options =
 * transactionAcquisitionDelay - time to wait before next try to get a batch of data items for processing when previously there was no data available for processing
 * waitStrategy - the {@link WaitStrategy} specifying how to wait for a specific time duration
 
+Then we just put everything into the constructor of `TransactionalStreamDataBatchProcessing`.
 
 ```java
 TransactionalStreamDataBatchProcessing<String> processing = 
-	new TransactionalStreamDataBatchProcessing<>("TestProcessing", options, createCoordinator(), 
-	    (context, data) -> doYourProcessing(context, data),
-	    3000, Duration.ofSeconds(60), Duration.ofSeconds(5),
-	suppliersWithIdAndRange);	
+	new TransactionalStreamDataBatchProcessing<>(
+		"TestProcessing", 	// ID, useful in logging
+		options, 		// options we specified
+		txCoordinator, 		// instance of SequentialTransactionsCoordinator
+	    (context, data) -> doYourProcessing(context, data),		// the actual batch processing
+	    3000, 			// the maximum size of a batch
+	    Duration.ofSeconds(60), 	// time to wait for fetching all the event in a retrying batch
+	    Duration.ofSeconds(5),	// time to wait for fetching all the event in a new batch
+	    suppliersWithIdAndRange);	// the streams
 ```
 
-### Step 4: Start the processing
+### Step 5: Start the processing
 
 Rather than maintaining its own thread pool, `TransactionalStreamDataBatchProcessing` leaves this to you. It just creates as many `Runnable`s as you like, then you can run them in whatever ways you desire.
 
@@ -135,7 +156,7 @@ processing.startAll();
 ```
 After everything is ready, you call the `startAll()` method to tell all those `Runnable`s to start.
 
-### Step 5: Monitor the processing status
+### Step 6: Monitor the processing status
 
 Processing status can be queried by `getStatus()` method: 
 
@@ -143,7 +164,7 @@ Processing status can be queried by `getStatus()` method:
 TransactionalStreamDataBatchProcessing.Status status = processing.getStatus();
 ```
 
-### Step 6: Stop the processing
+### Step 7: Stop the processing
 
 Just call the `stopAll()` method and the processing will be stopped gracefully:
 
