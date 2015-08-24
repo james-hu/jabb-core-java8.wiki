@@ -125,7 +125,7 @@ TransactionalStreamDataBatchProcessing.Options options =
 * maxInProgressTransactions - maximum number of transactions allowed to be in progress at the same time
 * maxRetringTransactions - among in progress transactions, the maximum number of retrying transactions allowed at the same time
 * transactionAcquisitionDelay - time to wait before next try to get a batch of data items for processing when previously there was no data available for processing
-* waitStrategy - the {@link WaitStrategy} specifying how to wait for a specific time duration
+* waitStrategy - the [WaitStrategy](Strategies-in-AttemptStrategy#waitstrategy) specifying how to wait for a specific time duration
 
 Then we just put everything into the constructor of `TransactionalStreamDataBatchProcessing`.
 
