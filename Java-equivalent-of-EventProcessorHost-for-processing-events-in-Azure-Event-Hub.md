@@ -34,23 +34,23 @@ Creating `StreamDataSupplier`s for an Event Hub is simple, below is an example:
 
 ```java
 List<StreamDataSupplierWithId<String>> suppliersWithId = 
-	AzureEventHubUtility.createStreamDataSuppliers(
-		"your_name_space.servicebus.windows.net",
-		"ReceiveRule",
-		"the_key",
-		"event_hub_name",
-		AzureEventHubUtility.DEFAULT_CONSUMER_GROUP,
-		message -> {
-			try {
-				BytesMessage msg = (BytesMessage) message;
-				byte[] bytes = new byte[(int)msg.getBodyLength()];
-				msg.readBytes(bytes, (int)msg.getBodyLength());
-				return new String(bytes, StandardCharsets.UTF_8);
-			} catch (Exception e) {
-				e.printStackTrace();
-				return "<ERROR>";
-			}
-		});
+    AzureEventHubUtility.createStreamDataSuppliers(
+        "your_name_space.servicebus.windows.net",
+        "ReceiveRule",
+        "the_key",
+        "event_hub_name",
+        AzureEventHubUtility.DEFAULT_CONSUMER_GROUP,
+        message -> {
+            try {
+                BytesMessage msg = (BytesMessage) message;
+                byte[] bytes = new byte[(int)msg.getBodyLength()];
+                msg.readBytes(bytes, (int)msg.getBodyLength());
+                return new String(bytes, StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return "<ERROR>";
+            }
+        });
 ```
 The lambda block serves as a converter - to convert the event received as a JMSMessage object to any type you like - in this case it is a string.
 
@@ -68,21 +68,21 @@ Below is an example:
 
 ```java
 List<StreamDataSupplierWithIdAndRange<String>> suppliersWithIdAndRange = suppliersWithId.stream()
-		.map(s->{
-			try {
-				s.getSupplier().start();
-				StreamDataSupplierWithIdAndRange<String> result = AttemptStrategy.create()
-						.withStopStrategy(StopStrategies.stopAfterTotalAttempts(3))
-						.retryIfException()
-						.retryIfResult((StreamDataSupplierWithIdAndRange<String> r) -> r == null || r.getFromPosition() == null)
-						.call(()->s.withRange(Instant.now().minus(Duration.ofMinutes(30)), null, Duration.ofSeconds(30)));
-				return result;
-			} catch (Exception e) {
-				return null;
-			}
-		})
-		.filter(s -> s != null)
-		.collect(Collectors.toList());
+    .map(s->{
+        try {
+            s.getSupplier().start();
+            StreamDataSupplierWithIdAndRange<String> result = AttemptStrategy.create()
+                .withStopStrategy(StopStrategies.stopAfterTotalAttempts(3))
+                .retryIfException()
+                .retryIfResult((StreamDataSupplierWithIdAndRange<String> r) -> r == null || r.getFromPosition() == null)
+                .call(()->s.withRange(Instant.now().minus(Duration.ofMinutes(30)), null, Duration.ofSeconds(30)));
+            return result;
+        } catch (Exception e) {
+            return null;
+        }
+    })
+    .filter(s -> s != null)
+    .collect(Collectors.toList());		
 ```
 
 In this example, each of the suppliers are started first. You can only talk to the underlying Event Hub after the supplier has been started. 
@@ -98,12 +98,13 @@ If you can get start and end offsets from somewhere else, you can just use `with
 First we need to define the options:
 
 ```java
-Options options = new Options()
-	.withInitialTransactionTimeoutDuration(Duration.ofMinutes(1))
-	.withMaxInProgressTransactions(10)
-	.withMaxRetringTransactions(10)
-	.withTransactionAcquisitionDelay(Duration.ofSeconds(30))
-	.withWaitStrategy(WaitStrategies.threadSleepStrategy());
+TransactionalStreamDataBatchProcessing.Options options = 
+	new TransactionalStreamDataBatchProcessing.Options()
+	    .withInitialTransactionTimeoutDuration(Duration.ofMinutes(1))
+	    .withMaxInProgressTransactions(10)
+	    .withMaxRetringTransactions(10)
+	    .withTransactionAcquisitionDelay(Duration.ofSeconds(30))
+	    .withWaitStrategy(WaitStrategies.threadSleepStrategy());
 ```
 * initialTransactionTimeoutDuration - the initial timeout duration for the transactions. It should be long enough to allow data items for a batch to be fetched, Otherwise the processors may not have a chance to renew the transaction timeout before the transaction times out.
 * maxInProgressTransactions - maximum number of transactions allowed to be in progress at the same time
@@ -114,16 +115,10 @@ Options options = new Options()
 
 ```java
 TransactionalStreamDataBatchProcessing<String> processing = 
-	new TransactionalStreamDataBatchProcessing<>("TestJob", options, createCoordinator(), 
-	(context, data) -> {
-		if (data.size() > 0){
-			String first = data.get(0);
-			String last = data.get(data.size() - 1);
-			doYourProcessing(data);
-		}
-		return true;
-}, 3000, Duration.ofSeconds(60), Duration.ofSeconds(5),
-suppliersWithIdAndRange);
+	new TransactionalStreamDataBatchProcessing<>("TestProcessing", options, createCoordinator(), 
+	    (context, data) -> doYourProcessing(context, data),
+	    3000, Duration.ofSeconds(60), Duration.ofSeconds(5),
+	suppliersWithIdAndRange);	
 ```
 
 ### Step 4: Start the processing
@@ -131,8 +126,8 @@ suppliersWithIdAndRange);
 ```java
 ExecutorService threadPool = Executors.newCachedThreadPool();
 for (int i = 0; i < NUM_PROCESSORS; i ++){
-	Runnable processor = processing.createProcessor(String.valueOf(i));
-	threadPool.execute(processor);
+    Runnable processor = processing.createProcessor(String.valueOf(i));
+    threadPool.execute(processor);
 }
 processing.startAll();
 ```
@@ -140,7 +135,7 @@ processing.startAll();
 ### Step 5: Monitor the processing status
 
 ```java
-LinkedHashMap<String, Status> status = processing.getStatus();
+TransactionalStreamDataBatchProcessing.Status status = processing.getStatus();
 ```
 ### Step 6: Stop the processing
 
@@ -148,5 +143,6 @@ Just call the `stop()` method and the processing will be stopped soon:
 
 ```java
 processing.stopAll();
+threadPool.shutdown();
 ```
 
