@@ -123,6 +123,8 @@ TransactionalStreamDataBatchProcessing<String> processing =
 
 ### Step 4: Start the processing
 
+Rather than maintaining its own thread pool, `TransactionalStreamDataBatchProcessing` leaves this to you. It just creates as many `Runnable`s as you like, then you can run them in whatever ways you desire.
+
 ```java
 ExecutorService threadPool = Executors.newCachedThreadPool();
 for (int i = 0; i < NUM_PROCESSORS; i ++){
@@ -131,18 +133,24 @@ for (int i = 0; i < NUM_PROCESSORS; i ++){
 }
 processing.startAll();
 ```
+After everything is ready, you call the `startAll()` method to tell all those `Runnable`s to start.
 
 ### Step 5: Monitor the processing status
+
+Processing status can be queried by `getStatus()` method: 
 
 ```java
 TransactionalStreamDataBatchProcessing.Status status = processing.getStatus();
 ```
+
 ### Step 6: Stop the processing
 
-Just call the `stop()` method and the processing will be stopped soon:
+Just call the `stopAll()` method and the processing will be stopped gracefully:
 
 ```java
 processing.stopAll();
-threadPool.shutdown();
+threadPool.shutdown(); 
 ```
+You can also use `stop(...)` and `pause(...)` methods to stop or pause individual processors.
 
+Please note that once a processor is stopped, it will not be able to start again. So use `pause(...)` if there is possibility that the processor may need to be started again in the future.
