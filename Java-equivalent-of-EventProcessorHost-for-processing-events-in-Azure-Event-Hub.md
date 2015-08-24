@@ -100,7 +100,7 @@ If you can get start and end offsets from somewhere else, you can just use `with
 
 ### Step 3: Create a `SequentialTransactionsCoordinator`
 
-We need something to coordinate all the transactions initiated from processor threads running in distributed computing nodes. `AzureSequentialTransactionsCoordinator` is perfect for this purpose if you are consuming events from Event Hub.
+We need something to coordinate all the transactions initiated from processor threads running in distributed computing nodes. This is what [[SequentialTransactionsCoordinator]]s do. `AzureSequentialTransactionsCoordinator` is perfect when you are consuming events from Event Hub. It uses a table in Azure table storage as the persistent storage.
 
 ```java
 String connectionString = "your connection string";
