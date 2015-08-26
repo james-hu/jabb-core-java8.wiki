@@ -65,11 +65,13 @@ The "id"s in `StreamDataSupplierWithId` objects created are the names of the par
 
 Before processing, we need to specify the ranges of data that needs to be processed. The definition of a range can be one of these combinations:
 * (null, null) - which means from the past to the future
-* (23423432345, null) - which means from a specified offset (exclusive) to the future
-* (null, 92837498787) - which means from the past to the specified offset (inclusive)
-* (132343445, 345345345) - which means from a specified offset (exclusive) to another specified offset (inclusive)
+* (offset/time, null) - which means from a specified offset or time to the future
+* (null, offset/time) - which means from the past to the specified offset or time
+* (offset/time, offset/time) - which means from a specified offset or time to another specified offset or time
 
-Below is an example:
+When seeing a specified from-to range, `EventHubQpidStreamDataSupplier` always interpret it as an exclusive-inclusive range.
+
+Below is an example  specifying the range by time:
 
 ```java
 Instant startTime = Instant.now().minus(Duration.ofMinutes(30));
@@ -77,7 +79,7 @@ List<StreamDataSupplierWithIdAndRange<String, ?>> suppliersWithIdAndRange = supp
     .map(s->{
         try {
             s.getSupplier().start();
-            return s.withRange(startTime, null);
+            return s.withRange(startTime, null); 
         } catch (Exception e) {
             return null;
         }
@@ -88,11 +90,7 @@ List<StreamDataSupplierWithIdAndRange<String, ?>> suppliersWithIdAndRange = supp
 
 In this example, each of the suppliers are started first. You can only talk to the underlying Event Hub after the supplier has been started. 
 
-`s.withRange(Instant.now().minus(Duration.ofMinutes(30)), null, Duration.ofSeconds(30))` creates a `StreamDataSupplierWithIdAndRange` object that has a range starting from the first offset enqueued after 30 minutes ago, and without an end. `Duration.ofSeconds(30)` is the time to wait for the Event Hub to respond to the query of the offset by enqueued time. The usage of `AtteamptStrategy` ensures that if there is any error, the query will be retried for at most 2 times.
-
-The `withRange(...)` method of `StreamDataSupplierWithId` returns null in the case that there is no event within the range. That's why `.filter(s -> s != null)` is used.
-
-If you can get start and end offsets from somewhere else, you can just use `withRange(String fromPosition, String toPosition)` directly.
+If you already know the start and end offsets, you can also use `withRange(String fromPosition, String toPosition)` to specify the range by positions directly.
 
 ### Step 3: Create a `SequentialTransactionsCoordinator`
 
