@@ -72,16 +72,12 @@ Before processing, we need to specify the ranges of data that needs to be proces
 Below is an example:
 
 ```java
-List<StreamDataSupplierWithIdAndRange<String>> suppliersWithIdAndRange = suppliersWithId.stream()
+Instant startTime = Instant.now().minus(Duration.ofMinutes(30));
+List<StreamDataSupplierWithIdAndRange<String, ?>> suppliersWithIdAndRange = suppliersWithId.stream()
     .map(s->{
         try {
             s.getSupplier().start();
-            StreamDataSupplierWithIdAndRange<String> result = AttemptStrategy.create()
-                .withStopStrategy(StopStrategies.stopAfterTotalAttempts(3))
-                .retryIfException()
-                .retryIfResult((StreamDataSupplierWithIdAndRange<String> r) -> r == null || r.getFromPosition() == null)
-                .call(()->s.withRange(Instant.now().minus(Duration.ofMinutes(30)), null, Duration.ofSeconds(30)));
-            return result;
+            return s.withRange(startTime, null);
         } catch (Exception e) {
             return null;
         }
@@ -135,12 +131,12 @@ Then we just pass everything to the constructor of [[TransactionalStreamDataBatc
 TransactionalStreamDataBatchProcessing<String> processing = 
 	new TransactionalStreamDataBatchProcessing<>(
 		"TestProcessing", 	// ID, useful in logging
-		options, 		// options we specified
+		options, 			// options we specified
 		txCoordinator, 		// instance of SequentialTransactionsCoordinator
 	    (context, data) -> doYourProcessing(context, data),		// the actual batch processing
-	    3000, 			// the maximum size of a batch
+	    3000, 				// the maximum size of a batch
 	    Duration.ofSeconds(60), 	// time to wait for fetching all the event in a retrying batch
-	    Duration.ofSeconds(5),	// time to wait for fetching all the event in a new batch
+	    Duration.ofSeconds(5),		// time to wait for fetching all the event in a new batch
 	    suppliersWithIdAndRange);	// the streams
 ```
 
