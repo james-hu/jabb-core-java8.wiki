@@ -6,4 +6,4 @@ Its functionalities are actually beyond what `EventProcessorHost` can offer.
 * It has a more generalized model. Rather than requiring one check point and one in-progress batch per stream/partition, `TransactionalStreamDataBatchProcessing` allows you to have multiple batches being processed by different threads/computers at the same time. 
 * It is transactional - once the range of data in a batch is determined, it won't change. All the data within this range will always have the same state.
 
-For how to use, see [this page](Java equivalent of EventProcessorHost for processing events in Azure Event Hub.
+For how to use, see [this page](Java equivalent of EventProcessorHost for processing events in Azure Event Hub).
