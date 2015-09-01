@@ -1,0 +1,1 @@
+This is an implementation of [[ScheduledTaskQueues]] that uses Azure table storage as the underlying storage.
