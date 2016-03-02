@@ -12,7 +12,7 @@ The diagram below shows the basic concepts:
 
 ![Sequential Transactions](https://raw.githubusercontent.com/wiki/james-hu/jabb-core-java8/img/seqtx_concepts.png)
 
-Data items in the stream are allocated to 6 batches/transactions, they are numbered from #132 to #137. They are called `SequentialTransaction`s because they form a sequence without any gap in it and their order never change. Transactions don't need to cover the same number of data items. For example #136 has more data items than others. 
+Data items in the stream are allocated to 6 batches/transactions, they are numbered from #132 to #137. They are called `SequentialTransaction`s because they form a sequence without any gap and their order never change. Transactions don't need to cover the same number of data items. For example #136 has more data items than others. 
 
 Once created, the start and end position of a transaction cannot change. There is an exception, for the last transaction, it can be created with an open end position. The end position of the last transaction can be changed from open to a specific position, however once it has been done the end position cannot be changed back to open again. 
 
