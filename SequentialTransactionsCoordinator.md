@@ -96,9 +96,9 @@ while(state.get() == STATE_RUNNING){
 
 Once you got a transaction from `startTransaction(...)` method and `transaction != null && transaction.hasStarted()`, congratulations, you are now the owner of this transaction!
 
-What you need to keep in mind is that every transaction has a time out. The initial time out value is passed in as an argument to the `startTransaction(...)` method. Transaction time out can be renewed after the transaction started. This is useful in the case that the time required for finishing a transaction cannot be accurately estimated before actually doing the processing. So if you are running out of time, remember to call the `renewTransactionTimeout(...)` method.
+What you need to keep in mind is that every transaction has a time out. The initial time out value is passed in as an argument to the `startTransaction(...)` method. Transaction time out can be renewed after the transaction started. This is useful in the case that the time required for finishing a transaction cannot be accurately estimated before actually starting the processing. So if the processing is running out of time, remember to call the `renewTransactionTimeout(...)` method.
 
-When the work is done, you can call `finishTransaction(...)` method to finish the transaction. Or, if anything unexpected happened, you can all `abortTransaction(...)` to abort the transaction. The aborted transaction will be picked up for retry next time.
+When the work is done, you can call `finishTransaction(...)` method to finish the transaction. Or, if anything unexpected happened, you can call `abortTransaction(...)` to abort the transaction. The aborted transaction will be picked up for retry next time.
 
 You can update the transaction `detail` field with `updateTransaction(...)` methods if you like. The `detail` field is owned by the application, so you can do what ever you want to that field. 
 
