@@ -27,7 +27,7 @@ The `SequentialTransactionsCoordinator` interface is an abstraction of the mecha
 
 ### Starting transactions
 
-The most important methods in `SequentialTransactionsCoordinator` are the `startTransaction(...)` methods. A processor can call it to try to get a failed transaction for retrying or information about the last transaction for starting a new one. If there is any, a previously failed transaction will be re-started and returned. If there is no failed transaction available but it is possible to start a new transaction, information about the last transaction will be returned. Otherwise, `null` will be returned.
+The most important methods in `SequentialTransactionsCoordinator` are the `startTransaction(...)` methods. A processor can call it to try to get either a failed transaction for retrying or information about the last transaction for starting a new one in next call. If there is any, a previously failed transaction will be re-started and returned. If there is no failed transaction available but it is possible to start a new transaction, information about the last transaction will be returned. Otherwise, `null` will be returned.
 
 If information about the last transaction is returned, the processor can use the end position of the last transaction to determine the start position of a new transaction, then call `startTransaction(...)` method again with relevant information to request the creation and starting of the new transaction. And then the `startTransaction(...)` method may still return a previously failed and restarted transaction if there is any available, or return the newly created and started transaction, or null if another processor had won the competition to create the new transaction.
 
