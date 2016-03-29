@@ -1,6 +1,8 @@
 # Compact JSON Time Series Data library for Java
 
-This is the Javascript library for handling [Compact JSON Time Series Data (CJTSD)](https://github.com/james-hu/cjtsd-js/wiki/Compact-JSON-Time-Series-Data) data in Java 8 environment.
+This is the Java library for handling [Compact JSON Time Series Data (CJTSD)](https://github.com/james-hu/cjtsd-js/wiki/Compact-JSON-Time-Series-Data) data in Java 8 environment.
+
+The Javascript library can be found [here](https://github.com/james-hu/cjtsd-js).
 
 ## Dependency
 
