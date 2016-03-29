@@ -1,6 +1,7 @@
 Welcome to the jabb-core-java8 wiki!
 
 * [[AttemptStrategy]]
+* [[CJTSD Java library]]
 * [[SequentialTransactionsCoordinator]]
   * [[AzureSequentialTransactionsCoordinator]]
 * [[StreamDataSupplier]]
