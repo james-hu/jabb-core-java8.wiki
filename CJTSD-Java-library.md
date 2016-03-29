@@ -28,11 +28,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 LocalDateTime start = LocalDateTime.now();
 Duration duration = Duration.ofMinutes(30);
 CJTSD cjtsd = CJTSD.builder().setUnit(ChronoUnit.MINUTES)
-	.add(start.plus(duration), duration)
+	.add(start, duration)
 	.addCount(10L)
-	.add(start.plus(duration).plus(duration), duration)
+	.add(start.plus(duration), duration)
 	.addCount(20L)
-	.add(start.plus(duration).plus(duration).plus(duration), duration)
+	.add(start.plus(duration).plus(duration), duration)
 	.addCount(30L)
 	.build();
 
