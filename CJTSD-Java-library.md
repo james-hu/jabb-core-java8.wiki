@@ -23,6 +23,7 @@ The Javascript library can be found [here](https://github.com/james-hu/cjtsd-js)
 ## Example - server side
 ```java
 import net.sf.jabb.cjtsd.CJTSD;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 LocalDateTime start = LocalDateTime.now();
 Duration duration = Duration.ofMinutes(30);
@@ -34,10 +35,15 @@ CJTSD cjtsd = CJTSD.builder().setUnit(ChronoUnit.MINUTES)
 	.add(start.plus(duration).plus(duration).plus(duration), duration)
 	.addCount(30L)
 	.build();
+
+ObjectMapper mapper = new ObjectMapper();  // you can use other JSON libraries as well
+String json = mapper.writeValueAsString(cjtsd)
 ```
 ## Example - client side
 ```java
 import net.sf.jabb.cjtsd.CJTSD;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+ObjectMapper mapper = new ObjectMapper();  // you can use other JSON libraries as well
 List<CJTSD.Entry> list = mapper.readValue(cjtsdJsonString, CJTSD.class).toList();
 ```
